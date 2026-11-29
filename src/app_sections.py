@@ -91,9 +91,9 @@ def renderizar_sidebar(artefatos: dict[str, Any]) -> str:
             <div class="sidebar-safety-box">
             <strong>🛡️ Calibração Sigmoide &amp; Limiar (0,5)</strong><br>
             A Regressão Logística converte o score linear em probabilidade contínua via
-            <code>σ(z) = 1 / (1 + e⁻ᶻ)</code>. O limiar padrão é <strong>0,50</strong>
-            (acima de 50% → classe <code>1</code> Venenoso). Em vigilância sanitária, esse limiar
-            pode ser reduzido (ex.: <code>0,20</code>) para ampliar a proteção contra
+            <span class="sidebar-code">σ(z) = 1 / (1 + e⁻ᶻ)</span>. O limiar padrão é <strong>0,50</strong>
+            (acima de 50% → classe <span class="sidebar-code">1</span> Venenoso). Em vigilância sanitária, esse limiar
+            pode ser reduzido (ex.: <span class="sidebar-code">0,20</span>) para ampliar a proteção contra
             <strong>Falsos Negativos</strong>.
             </div>
             """
@@ -108,8 +108,8 @@ def renderizar_sidebar(artefatos: dict[str, Any]) -> str:
             f"""
             <div class="sidebar-alert-box">
             <strong>🚫 Uso Educacional:</strong> Nenhum veredito desta interface atesta segurança
-            para ingestão humana.<br><br>
-            <span style="opacity:0.88">📦 Artefatos <code>.pkl</code>: {html.escape(status_pkl)} (95 features).</span>
+            para ingestão humana.
+            <span class="sidebar-meta-line">📦 Artefatos <span class="sidebar-code">.pkl</span>: {html.escape(status_pkl)} (95 features).</span>
             </div>
             """
         )
@@ -576,7 +576,7 @@ def secao_simulador_preditivo(
 
             renderizar_html_seguro(
                 f"""
-                <div style="margin-top:0.5rem;font-size:0.84rem;font-weight:700;color:#334155;">
+                <div class="impact-heading">
                 Marcadores de Alto Impacto na Decisão:
                 </div>
                 <div class="badge-row">{''.join(spans_badges)}</div>
