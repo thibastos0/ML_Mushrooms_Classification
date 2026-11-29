@@ -2,6 +2,10 @@
 
 Aplicação acadêmica em Streamlit para análise e classificação de cogumelos com base no **UCI Mushroom Dataset**. O projeto compara seis algoritmos de aprendizado de máquina e disponibiliza um simulador interativo baseado em Regressão Logística.
 
+## Aplicação online
+
+Acesse a versão publicada no Streamlit: [mushroomsclassification.streamlit.app](https://mushroomsclassification.streamlit.app/).
+
 > [!WARNING]
 > Este projeto é estritamente educacional. Nenhuma previsão da aplicação substitui avaliação micológica, laboratorial ou médica. Nunca consuma um cogumelo silvestre com base no resultado desta ferramenta.
 
