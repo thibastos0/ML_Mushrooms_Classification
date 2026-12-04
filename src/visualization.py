@@ -372,10 +372,35 @@ def injetar_css_corporativo() -> None:
         padding: 0.9rem 1.05rem;
         box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
+        height: 100%;
     }
     div[data-testid="stMetric"]:hover {
         transform: translateY(-3px);
         box-shadow: 0 8px 18px rgba(15, 23, 42, 0.10);
+    }
+    div[data-testid="stMetricLabel"],
+    div[data-testid="stMetricLabel"] p {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+    }
+    div[data-testid="stMetricValue"],
+    div[data-testid="stMetricValue"] > div {
+        font-size: clamp(1.22rem, 1.75vw, 1.65rem) !important;
+        line-height: 1.25 !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: break-word !important;
+    }
+    div[data-testid="stMetricDelta"],
+    div[data-testid="stMetricDelta"] > div {
+        font-size: 0.80rem !important;
+        line-height: 1.32 !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        overflow-wrap: break-word !important;
     }
 
     button[kind="primary"],

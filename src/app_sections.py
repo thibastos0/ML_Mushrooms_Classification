@@ -149,8 +149,8 @@ def secao_visao_geral(auditoria: dict[str, Any]) -> None:
     )
     c4.metric(
         "Equilíbrio de Classes",
-        f"{auditoria['pct_comestiveis']:.1f}% e / {auditoria['pct_venenosos']:.1f}% p",
-        f"{auditoria['qtd_comestiveis']} seg. vs {auditoria['qtd_venenosos']} ven.",
+        f"{auditoria['pct_comestiveis']:.1f}% / {auditoria['pct_venenosos']:.1f}%".replace(".", ","),
+        f"Comestível (e): {auditoria['qtd_comestiveis']:,} | Venenoso (p): {auditoria['qtd_venenosos']:,}".replace(",", "."),
     )
 
     col_texto, col_grafico = st.columns([1.15, 1.0], gap="large")
@@ -465,6 +465,24 @@ def secao_simulador_preditivo(
                 )
                 st.caption(f"**Valores preenchidos pela moda do treino:** {resumo_moda}.")
 
+        with st.container(border=True):
+            st.markdown("**🛡️ Calibração do Limiar de Segurança Sanitária**")
+            limiar_corte = (
+                st.slider(
+                    "🎯 Limiar de Alerta Sanitário (%)",
+                    min_value=5,
+                    max_value=95,
+                    value=50,
+                    step=5,
+                    key="sim_limiar_corte",
+                    help=(
+                        "Define a sensibilidade do modelo de Regressão Logística. "
+                        "Valores mais baixos tornam o modelo ultra-conservador."
+                    ),
+                )
+                / 100.0
+            )
+
         avaliar_clicado = st.button(
             "🔮 Avaliar Cogumelo com o Oráculo",
             type="primary",
@@ -489,7 +507,7 @@ def secao_simulador_preditivo(
                     selecoes_usuario=selecoes_usuario,
                     artefatos=artefatos,
                     categorias_validas=categorias_reais,
-                    limiar=0.50,
+                    limiar=limiar_corte,
                 )
                 st.session_state["ultimo_resultado_oraculo"] = resultado
                 st.session_state["ultimas_selecoes_oraculo"] = dict(selecoes_usuario)
@@ -511,10 +529,17 @@ def secao_simulador_preditivo(
                     "Clique novamente em **“🔮 Avaliar Cogumelo com o Oráculo”** para atualizar o veredito."
                 )
 
-            eh_venenoso = resultado_salvo["classe_predita"] == 1
-            prob_classe = resultado_salvo["prob_classe_predita"]
-            prob_ven = resultado_salvo["prob_venenoso"]
-            prob_com = resultado_salvo["prob_comestivel"]
+            # Reaplica o limiar calibrado em tempo real sobre a probabilidade contínua P(y=1)
+            prob_ven = float(resultado_salvo["prob_venenoso"])
+            prob_com = float(resultado_salvo["prob_comestivel"])
+            classe_predita = 1 if prob_ven >= limiar_corte else 0
+            eh_venenoso = classe_predita == 1
+            prob_classe = prob_ven if eh_venenoso else prob_com
+            nota_limiar = (
+                f"Com o limiar calibrado em <strong>{limiar_corte * 100:.0f}%</strong>, "
+                "qualquer amostra com probabilidade de toxicidade igual ou superior a este valor "
+                "dispara o Alerta Sanitário de Cogumelo Venenoso."
+            )
 
             if eh_venenoso:
                 renderizar_html_seguro(
@@ -523,8 +548,9 @@ def secao_simulador_preditivo(
                     <div class="verdict-title-poison">🔴 VENENOSO (ALERTA LETAL!) ☠️</div>
                     <p class="verdict-body-poison">
                     Probabilidade estimada de toxicidade (Classe 1): <strong>{prob_ven * 100:.2f}%</strong>
-                    (Limiar padrão: 50,0%).<br>
-                    <strong>Risco Sanitário Alto:</strong> Perfil compatível com espécies tóxicas do conjunto de referência.
+                    (Limiar calibrado: <strong>{limiar_corte * 100:.0f}%</strong>).<br>
+                    <strong>Risco Sanitário Alto:</strong> Perfil compatível com espécies tóxicas ou acima do limiar de segurança definido.<br><br>
+                    <em>{nota_limiar}</em>
                     </p>
                     </div>
                     """
@@ -536,7 +562,8 @@ def secao_simulador_preditivo(
                     <div class="verdict-title-safe">🟢 COMESTÍVEL (SEGURO)</div>
                     <p class="verdict-body-safe">
                     Probabilidade estimada da classe Comestível (Classe 0): <strong>{prob_com * 100:.2f}%</strong>
-                    (Probabilidade residual de toxicidade: {prob_ven * 100:.2f}%).
+                    (Probabilidade residual de toxicidade: <strong>{prob_ven * 100:.2f}%</strong> | Limiar calibrado: <strong>{limiar_corte * 100:.0f}%</strong>).<br><br>
+                    <em>{nota_limiar}</em>
                     </p>
                     </div>
                     """
@@ -546,7 +573,7 @@ def secao_simulador_preditivo(
                 min(1.0, max(0.0, float(prob_classe))),
                 text=(
                     f"Confiança estimada pelo modelo na classe prevista: {prob_classe * 100:.2f}% "
-                    f"(Vetor alinhado: 95 colunas | {resultado_salvo['dummies_ativas']} dummies ativas)"
+                    f"(Limiar: {limiar_corte * 100:.0f}% | Vetor alinhado: 95 colunas | {resultado_salvo['dummies_ativas']} dummies ativas)"
                 ),
             )
 
@@ -590,7 +617,7 @@ def secao_simulador_preditivo(
                     plot_curva_sigmoide(
                         logit_z=resultado_salvo["logit_z"],
                         prob_venenoso=prob_ven,
-                        limiar=0.50,
+                        limiar=limiar_corte,
                     ),
                     width="stretch",
                 )
@@ -613,10 +640,26 @@ def secao_benchmark_modelos(benchmark_data: dict[str, Any]) -> None:
     modelo_producao = benchmark_data["modelo_escolhido_producao"]
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Partição Treino / Teste", f"{resumo_split['n_treino']} / {resumo_split['n_teste']}", "70,0% / 30,0% estratificado")
-    k2.metric("Espaço Codificado", f"{resumo_split['n_features_encoded']} colunas", "One-Hot (drop_first=True)")
-    k3.metric("Modelos com 0 FN", f"{len(campeoes_zero_fn)} de 6", ", ".join(campeoes_zero_fn))
-    k4.metric("Escolha p/ Produção", modelo_producao, "Recall 100% + Probabilidade calibrável")
+    k1.metric(
+        "Treino / Teste",
+        f"{resumo_split['n_treino']:,} / {resumo_split['n_teste']:,}".replace(",", "."),
+        "Split 70% / 30% estratificado",
+    )
+    k2.metric(
+        "Espaço Codificado",
+        f"{resumo_split['n_features_encoded']} colunas",
+        "One-Hot (drop_first=True)",
+    )
+    k3.metric(
+        "Modelos com 0 FN",
+        f"{len(campeoes_zero_fn)} de 6",
+        " • ".join(campeoes_zero_fn),
+    )
+    k4.metric(
+        "Escolha p/ Produção",
+        modelo_producao,
+        "Recall 100% • Limiar calibrável",
+    )
 
     st.subheader("Tabela Executiva de Desempenho e Eficiência Computacional")
 

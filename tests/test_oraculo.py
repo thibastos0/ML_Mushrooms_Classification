@@ -192,6 +192,13 @@ class TestOraculoPreditivo(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         textos_md_seg = "\n".join(m.value for m in at.markdown)
         self.assertIn("COMESTÍVEL (SEGURO)", textos_md_seg)
+        self.assertIn("Com o limiar calibrado em <strong>50%</strong>", textos_md_seg)
+
+        # Valida calibração dinâmica do slider de limiar sanitário (ex.: reduzindo para 10%)
+        at.slider(key="sim_limiar_corte").set_value(10).run()
+        self.assertEqual(len(at.exception), 0)
+        textos_md_limiar = "\n".join(m.value for m in at.markdown)
+        self.assertIn("Com o limiar calibrado em <strong>10%</strong>", textos_md_limiar)
 
 
 if __name__ == "__main__":
